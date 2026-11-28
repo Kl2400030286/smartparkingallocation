@@ -1,11 +1,21 @@
+
 FROM maven:3.9.11-eclipse-temurin-21 AS build
+
 WORKDIR /app
-COPY pom.xml .
-RUN mvn -q dependency:go-offline
-COPY src src
-RUN mvn -q package -DskipTests
+
+COPY . .
+
+ARG MODULE
+
+RUN mvn -q -pl ${MODULE} -am package -DskipTests
+
+
 FROM eclipse-temurin:21-jre
+
 WORKDIR /app
-COPY --from=build /app/target/parkgrid-service-1.0.0.jar app.jar
-EXPOSE 8080
-ENTRYPOINT ["java","-jar","app.jar"]
+
+ARG MODULE
+
+COPY --from=build /app/${MODULE}/target/*.jar app.jar
+
+ENTRYPOINT ["java", "-jar", "app.jar"]

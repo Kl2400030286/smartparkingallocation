@@ -1,1 +1,2 @@
-com\parkgrid\gateway\GatewayApplication.class
+com\klu\gateway\GatewayApplication.class
+com\klu\gateway\GatewayRoutes.class

@@ -1,3 +1,4 @@
+
 services:
   mysql:
     image: mysql:8.4
@@ -5,39 +6,108 @@ services:
     environment:
       MYSQL_DATABASE: parkingslot
       MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD}
-    ports: ["3306:3306"]
-    volumes: [parkgrid-mysql:/var/lib/mysql, ./database/init.sql:/docker-entrypoint-initdb.d/001-init.sql:ro]
+    ports:
+      - "3307:3306"
+    volumes:
+      - parkgrid-mysql:/var/lib/mysql
+      - ./database/init.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
     healthcheck:
-      test: ["CMD","mysqladmin","ping","-h","localhost","-uroot","-p$${MYSQL_ROOT_PASSWORD}"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p$${MYSQL_ROOT_PASSWORD}"]
       interval: 10s
       timeout: 5s
       retries: 10
-  parkgrid:
-    build: .
-    environment:
-      MYSQL_URL: jdbc:mysql://mysql:3306/parkingslot?serverTimezone=UTC
-      MYSQL_USER: root
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
-      JWT_SECRET: ${JWT_SECRET}
-      EUREKA_ENABLED: "true"
-      EUREKA_REGISTER: "true"
-      EUREKA_FETCH: "true"
-      EUREKA_URL: http://eureka:8761/eureka
-    ports: ["8080:8080"]
-    depends_on:
-      mysql: {condition: service_healthy}
-      eureka: {condition: service_started}
+
   eureka:
-    build: ./eureka
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODULE: eureka
     container_name: parkgrid-eureka
-    ports: ["8761:8761"]
+    ports:
+      - "8761:8761"
+
+  parking-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODULE: services/parking-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/parkingslot?serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
+      PARKGRID_JWT_SECRET: ${JWT_SECRET}
+      PARKGRID_ADMIN_BOOTSTRAP_ENABLED: ${ADMIN_BOOTSTRAP_ENABLED:-false}
+      PARKGRID_ADMIN_BOOTSTRAP_EMAIL: ${ADMIN_BOOTSTRAP_EMAIL:-}
+      PARKGRID_ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:-}
+      EUREKA_URL: http://eureka:8761/eureka
+      EUREKA_CLIENT_ENABLED: "true"
+      EUREKA_CLIENT_REGISTER_WITH_EUREKA: "true"
+      EUREKA_CLIENT_FETCH_REGISTRY: "true"
+      EUREKA_INSTANCE_HOSTNAME: parking-service
+      PARKGRID_BILLING_URL: http://billing-service:8083
+      PARKGRID_BOOKING_COMPLETION_DELAY_MS: "60000"
+    ports:
+      - "8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka:
+        condition: service_started
+
+  booking-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODULE: services/booking-service
+    environment:
+      PARKGRID_PARKING_URL: http://parking-service:8080
+      PARKGRID_BILLING_URL: http://billing-service:8083
+      EUREKA_URL: http://eureka:8761/eureka
+      EUREKA_INSTANCE_HOSTNAME: booking-service
+    ports:
+      - "8082:8082"
+    depends_on:
+      eureka:
+        condition: service_started
+      parking-service:
+        condition: service_started
+
+  billing-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODULE: services/billing-service
+    environment:
+      PARKGRID_PARKING_URL: http://parking-service:8080
+      EUREKA_URL: http://eureka:8761/eureka
+      EUREKA_INSTANCE_HOSTNAME: billing-service
+    ports:
+      - "8083:8083"
+    depends_on:
+      eureka:
+        condition: service_started
+      parking-service:
+        condition: service_started
+
   gateway:
-    build: ./gateway
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODULE: gateway
     container_name: parkgrid-gateway
     environment:
       EUREKA_URL: http://eureka:8761/eureka
-    ports: ["8081:8081"]
+      EUREKA_INSTANCE_HOSTNAME: gateway
+    ports:
+      - "8081:8081"
     depends_on:
-      eureka: {condition: service_started}
+      eureka:
+        condition: service_started
+
 volumes:
   parkgrid-mysql:

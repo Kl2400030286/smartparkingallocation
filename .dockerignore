@@ -1,0 +1,15 @@
+﻿.git
+.github
+.metadata
+.settings
+.project
+.classpath
+.idea
+.vscode
+**/target
+**/build
+**/node_modules
+.env
+.env.*
+!.env.example
+*.log
