@@ -1,21 +1,20 @@
-
 FROM maven:3.9.11-eclipse-temurin-21 AS build
 
 WORKDIR /app
 
+ARG MODULE=eureka
+
 COPY . .
 
-ARG MODULE
-
-RUN mvn -q -pl ${MODULE} -am package -DskipTests
-
+RUN mvn -B -pl "${MODULE}" -am package -DskipTests \
+    && JAR_PATH="$(find "${MODULE}/target" -maxdepth 1 -type f -name '*.jar' ! -name '*.original' | head -n 1)" \
+    && test -n "$JAR_PATH" \
+    && cp "$JAR_PATH" /app/app.jar
 
 FROM eclipse-temurin:21-jre
 
 WORKDIR /app
 
-ARG MODULE
-
-COPY --from=build /app/${MODULE}/target/*.jar app.jar
+COPY --from=build /app/app.jar app.jar
 
 ENTRYPOINT ["java", "-jar", "app.jar"]
