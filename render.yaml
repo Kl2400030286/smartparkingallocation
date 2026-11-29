@@ -1,0 +1,112 @@
+services:
+  - type: pserv
+    name: mysql
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./deploy/mysql/Dockerfile
+    dockerContext: .
+    envVars:
+      - key: MYSQL_DATABASE
+        value: parkingslot
+      - key: MYSQL_USER
+        value: parkgrid
+      - key: MYSQL_PASSWORD
+        generateValue: true
+      - key: MYSQL_ROOT_PASSWORD
+        generateValue: true
+    disk:
+      name: mysql-data
+      mountPath: /var/lib/mysql
+      sizeGB: 10
+
+  - type: web
+    name: smartparkingallocation-eureka
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: MODULE
+        value: eureka
+
+  - type: web
+    name: smartparkingallocation-parkingservice
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: MODULE
+        value: services/parking-service
+      - key: SPRING_DATASOURCE_URL
+        value: jdbc:mysql://mysql:3306/parkingslot?serverTimezone=UTC
+      - key: SPRING_DATASOURCE_USERNAME
+        value: parkgrid
+      - key: SPRING_DATASOURCE_PASSWORD
+        fromService:
+          name: mysql
+          type: pserv
+          envVarKey: MYSQL_PASSWORD
+      - key: PARKGRID_JWT_SECRET
+        generateValue: true
+      - key: PARKGRID_ADMIN_BOOTSTRAP_ENABLED
+        value: "false"
+      - key: EUREKA_URL
+        value: http://smartparkingallocation-eureka:8761/eureka/
+      - key: EUREKA_INSTANCE_HOSTNAME
+        value: smartparkingallocation-parkingservice
+      - key: PARKGRID_BILLING_URL
+        value: http://smartparkingallocation-billingservice:8083
+
+  - type: web
+    name: smartparkingallocation-bookingservice
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: MODULE
+        value: services/booking-service
+      - key: PARKGRID_PARKING_URL
+        value: http://smartparkingallocation-parkingservice:8080
+      - key: PARKGRID_BILLING_URL
+        value: http://smartparkingallocation-billingservice:8083
+      - key: EUREKA_URL
+        value: http://smartparkingallocation-eureka:8761/eureka/
+      - key: EUREKA_INSTANCE_HOSTNAME
+        value: smartparkingallocation-bookingservice
+
+  - type: web
+    name: smartparkingallocation-billingservice
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: MODULE
+        value: services/billing-service
+      - key: PARKGRID_PARKING_URL
+        value: http://smartparkingallocation-parkingservice:8080
+      - key: EUREKA_URL
+        value: http://smartparkingallocation-eureka:8761/eureka/
+      - key: EUREKA_INSTANCE_HOSTNAME
+        value: smartparkingallocation-billingservice
+
+  - type: web
+    name: smartparkingallocation-gateway
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: MODULE
+        value: gateway
+      - key: EUREKA_URL
+        value: http://smartparkingallocation-eureka:8761/eureka/
+      - key: EUREKA_INSTANCE_HOSTNAME
+        value: smartparkingallocation-gateway

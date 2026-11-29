@@ -38,6 +38,18 @@ Use `http://localhost:8081/api/...` through the gateway. Eureka registration is 
 by default and can be disabled per service with `EUREKA_ENABLED`, `EUREKA_REGISTER`, or
 `EUREKA_FETCH`. Direct service URLs are useful for diagnostics.
 
+## Deploy to Render
+
+The root `render.yaml` Blueprint defines the MySQL 8.4 service with a 10 GB persistent
+disk, Eureka, the three application services, and a public API Gateway. In Render, create
+a Blueprint from this repository and apply the reviewed resources. Render generates the
+MySQL and JWT secrets; the Gateway URL is assigned by Render after its first successful
+deploy. This creates a new database and does not migrate data from a local MySQL instance.
+
+The Blueprint uses six `starter` services and a 10 GB disk. At the listed starting rates,
+the estimated baseline is about **$44.50/month** before bandwidth, taxes, or other usage.
+Review Render's current pricing and the Blueprint's final cost estimate before applying.
+
 Existing endpoints remain under `/api/auth`, `/api/parking`, `/api/bookings`,
 `/api/billing`, and `/api/admin`. Parking rates and booking amounts are exposed with
 `currency: "INR"` and INR-labelled fields such as `rateInr`, `ratePerHourInr`,
