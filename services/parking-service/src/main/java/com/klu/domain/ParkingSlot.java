@@ -1,5 +1,5 @@
 package com.klu.domain;
-
+// Represents an individual parking slot and manages its availability status.
 import jakarta.persistence.*;
 
 @Entity
