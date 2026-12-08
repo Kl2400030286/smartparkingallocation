@@ -1,4 +1,4 @@
-# ParkGrid Services
+# SmartParkGrid Services
 
 ParkGrid is a Maven multi-module Spring Boot 4.1.0 application. The business behavior and
 database schema remain compatible with the original consolidated API, while deployable
@@ -17,7 +17,7 @@ internal quote endpoint. The parking service remains the source of truth for tra
 JWT role enforcement, overlap locking, tariffs, cancellation, and MySQL persistence. This
 keeps existing clients working while allowing each service to be deployed independently.
 
-## Build and run
+##Local Build and run
 
 The root `pom.xml` is an aggregator and pins Spring Boot `4.1.0` and the compatible Spring
 Cloud Oakwood release `2025.1.2`. Run the complete build with:
